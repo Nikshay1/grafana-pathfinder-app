@@ -21,6 +21,7 @@ export interface PackageMatchExpr {
 
 export interface PackageTargeting {
   match: PackageMatchExpr;
+  requires?: unknown;
 }
 
 export interface OnlinePackageEntry {

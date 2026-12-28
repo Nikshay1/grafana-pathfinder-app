@@ -123,11 +123,12 @@ export const AuthorSchema = z.object({
 
 /**
  * Advisory recommendation targeting.
- * The match field is loosely typed — the recommender owns the semantics.
+ * Both fields are loosely typed — the recommender owns the semantics.
  * @coupling Type: GuideTargeting
  */
 export const GuideTargetingSchema = z.object({
   match: z.record(z.string(), z.unknown()).optional(),
+  requires: z.record(z.string(), z.unknown()).optional(),
 }) satisfies z.ZodType<GuideTargeting>;
 
 // ============ TEST ENVIRONMENT SCHEMA ============

@@ -55,6 +55,8 @@ jest.mock('../lib/package-recommendations-client', () => {
   };
 });
 
+import { config } from '@grafana/runtime';
+
 import { ContextService } from './context.service';
 import { fetchOnlinePackageRecommendations } from '../lib/package-recommendations-client';
 import { ONLINE_PACKAGES_BOOT_BUDGET_MS } from '../constants';
@@ -387,6 +389,74 @@ describe('ContextService: online package recommendations (recommender-disabled b
     expect(titles).not.toContain('Empty match');
     expect(titles).not.toContain('Platform only');
     expect(titles).not.toContain('OR with empty child');
+  });
+
+  describe('targeting.requires', () => {
+    const user = config.bootData.user as { orgRole?: string };
+
+    afterEach(() => {
+      user.orgRole = 'Admin';
+    });
+
+    const isRecommended = async (requires: unknown, orgRole = 'Admin') => {
+      user.orgRole = orgRole;
+      (fetchOnlinePackageRecommendations as jest.Mock).mockResolvedValue({
+        baseUrl: 'https://interactive-learning.grafana.net/packages/',
+        packages: [
+          {
+            id: 'gated',
+            path: 'gated/v1',
+            title: 'Gated guide',
+            targeting: { match: { urlPrefix: '/connections' }, requires },
+          },
+        ],
+      });
+      const result = await ContextService.fetchRecommendations(baseContext, { acceptedTermsAndConditions: false });
+      return result.recommendations.some((r) => r.title === 'Gated guide');
+    };
+
+    it.each([
+      ['Admin', true],
+      ['Editor', false],
+      ['Viewer', false],
+    ])('gates an Admin-only guide for %s', async (orgRole, expected) => {
+      expect(await isRecommended({ userRole: 'Admin' }, orgRole)).toBe(expected);
+    });
+
+    it.each([
+      ['userRoleIn', { userRoleIn: ['Editor', 'Admin'] }, { userRoleIn: ['Editor', 'Viewer'] }],
+      ['targetPlatform', { targetPlatform: 'oss' }, { targetPlatform: 'cloud' }],
+      ['targetPlatformIn', { targetPlatformIn: ['cloud', 'oss'] }, { targetPlatformIn: ['cloud'] }],
+      ['source', { source: 'oss-source' }, { source: 'play.grafana.org' }],
+      ['sourceIn', { sourceIn: ['oss-source'] }, { sourceIn: ['play.grafana.org'] }],
+      [
+        'and',
+        { and: [{ userRole: 'Admin' }, { targetPlatform: 'oss' }] },
+        { and: [{ userRole: 'Admin' }, { targetPlatform: 'cloud' }] },
+      ],
+      [
+        'several criteria in one object',
+        { userRole: 'Admin', targetPlatform: 'oss' },
+        { userRole: 'Admin', targetPlatform: 'cloud' },
+      ],
+    ])('evaluates %s', async (_name, met, unmet) => {
+      expect(await isRecommended(met)).toBe(true);
+      expect(await isRecommended(unmet)).toBe(false);
+    });
+
+    it.each([
+      ['null', null],
+      ['a string', 'Admin'],
+      ['an empty object', {}],
+      ['an empty and', { and: [] }],
+      ['a non-array and', { and: { userRole: 'Admin' } }],
+      ['a non-array userRoleIn', { userRoleIn: 'Admin' }],
+      ['an unknown criterion', { userRole: 'Admin', permissionIn: ['users:read'] }],
+      ['an unknown criterion inside and', { and: [{ userRole: 'Admin' }, { or: [] }] }],
+      ['an inherited property name', { toString: 'Admin' }],
+    ])('drops the guide when requires is %s', async (_name, requires) => {
+      expect(await isRecommended(requires)).toBe(false);
+    });
   });
 
   it('drops entries whose targeting uses unsupported predicates (e.g. urlRegex)', async () => {

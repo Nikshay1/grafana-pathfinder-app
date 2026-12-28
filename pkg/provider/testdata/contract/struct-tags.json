@@ -1216,6 +1216,13 @@
       "type": "json.RawMessage",
       "wire": "json",
       "omitempty": false
+    },
+    {
+      "field": "Requires",
+      "json": "requires",
+      "type": "json.RawMessage",
+      "wire": "json",
+      "omitempty": true
     }
   ],
   "ProxyDiagnostic": [

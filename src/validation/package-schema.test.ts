@@ -741,6 +741,11 @@ describe('GuideTargetingSchema', () => {
     });
     expect(result.success).toBe(true);
   });
+
+  it('should preserve requires', () => {
+    const targeting = { requires: { userRole: 'Admin' }, match: { urlPrefix: '/connections' } };
+    expect(GuideTargetingSchema.parse(targeting)).toEqual(targeting);
+  });
 });
 
 // ============ TestEnvironmentSchema ============

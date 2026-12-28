@@ -72,11 +72,13 @@ export interface Prerequisite {
 
 /**
  * Advisory recommendation targeting.
- * The `match` field follows the recommender's MatchExpr grammar.
- * We define this loosely — the recommender owns the match semantics.
+ * `match` follows the recommender's MatchExpr grammar; `requires` is a hard
+ * eligibility gate checked before it.
+ * We define both loosely — the recommender owns their semantics.
  */
 export interface GuideTargeting {
   match?: Record<string, unknown>;
+  requires?: Record<string, unknown>;
 }
 
 // ============ TEST ENVIRONMENT ============

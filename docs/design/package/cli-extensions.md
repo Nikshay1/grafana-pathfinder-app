@@ -30,6 +30,7 @@ const AuthorSchema = z
 const GuideTargetingSchema = z
   .object({
     match: z.record(z.unknown()).optional(),
+    requires: z.record(z.unknown()).optional(),
   })
   .passthrough();
 ```

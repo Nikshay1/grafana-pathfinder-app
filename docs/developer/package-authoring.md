@@ -78,7 +78,7 @@ The manifest carries metadata, dependencies, and targeting as flat top-level fie
 | `provides`          | `string[]`                           | No                            | —                         | Virtual capabilities this guide provides on completion                                                                                                                                                                    |
 | `conflicts`         | `string[]`                           | No                            | —                         | Packages this one conflicts with (mutually exclusive)                                                                                                                                                                     |
 | `replaces`          | `string[]`                           | No                            | —                         | Packages this one supersedes entirely                                                                                                                                                                                     |
-| `targeting`         | `{ match? }`                         | No                            | —                         | Advisory recommendation targeting (see [targeting](#targeting))                                                                                                                                                           |
+| `targeting`         | `{ match?, requires? }`              | No                            | —                         | Advisory recommendation targeting (see [targeting](#targeting))                                                                                                                                                           |
 | `testEnvironment`   | `TestEnvironment`                    | Recommended                   | `{ tier: "cloud" }`       | Test infrastructure requirements (see [testEnvironment](#testenvironment))                                                                                                                                                |
 | `minGrafanaVersion` | `string` (semver)                    | No                            | —                         | Lowest Grafana this guide is written for — the docs panel warns readers below it (see [minGrafanaVersion](#mingrafanaversion))                                                                                            |
 
@@ -214,7 +214,29 @@ The `targeting.match` field follows the recommender's match expression grammar. 
 }
 ```
 
-The `match` field is loosely typed — the recommender owns match semantics. The schema accepts `Record<string, unknown>` to allow the grammar to evolve without schema changes.
+### Eligibility requirements
+
+`targeting.requires` is a hard gate. When it is set, the guide is recommended only to users who meet every criterion, however well `match` scores:
+
+```json
+{
+  "targeting": {
+    "requires": { "userRole": "Admin" },
+    "match": { "urlPrefix": "/connections" }
+  }
+}
+```
+
+| Criterion                            | Value                                           |
+| ------------------------------------ | ----------------------------------------------- |
+| `userRole`, `userRoleIn`             | Organization role: `Admin`, `Editor`, `Viewer`  |
+| `targetPlatform`, `targetPlatformIn` | `cloud` or `oss`                                |
+| `source`, `sourceIn`                 | The source the plugin sends to the recommender  |
+| `and`                                | A non-empty array of nested requirement objects |
+
+Role matching is exact: `Editor` does not include `Admin`, so use `userRoleIn` to allow several roles. A malformed gate or an unknown criterion hides the guide from recommendations. The gate only affects recommendations; it does not restrict who can open the guide.
+
+`match` and `requires` are loosely typed — the recommender owns their semantics. The schema accepts `Record<string, unknown>` to allow the grammar to evolve without schema changes.
 
 ---
 

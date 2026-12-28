@@ -373,13 +373,14 @@ export const CustomGuideRepositoryResponseWireSchema = z.strictObject({
 // ============ /package-recommendations ============
 
 /**
- * `match` stays untyped on purpose: Go keeps it as `json.RawMessage` so
- * unrecognized predicate keys survive to the frontend's fail-closed matcher.
+ * Both fields stay untyped on purpose: Go keeps them as `json.RawMessage` so
+ * unrecognized keys survive to the frontend's fail-closed matcher.
  *
  * @coupling Go struct: PackageTargeting
  */
 export const PackageTargetingWireSchema = z.strictObject({
   match: JsonValueSchema,
+  requires: JsonValueSchema.optional(),
 });
 
 /** @coupling Go struct: PackageEntry */

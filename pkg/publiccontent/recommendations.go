@@ -50,7 +50,8 @@ var allowedPackageRepositoryHosts = map[string]struct{}{
 	"interactive-learning.grafana-ops.net": {},
 }
 
-// PackageTargeting wraps the match expression for a repository entry.
+// PackageTargeting wraps the match expression and eligibility gate for a
+// repository entry.
 //
 // Match is intentionally typed as json.RawMessage rather than a typed struct
 // so unknown predicate keys (urlRegex, datasource, cohort, userRole, tag, …)
@@ -59,9 +60,10 @@ var allowedPackageRepositoryHosts = map[string]struct{}{
 // reserialize as an empty `{}`, which the frontend's lightweight matcher
 // would then vacuously match against every page. Keeping the bytes as-is
 // lets the frontend's `usesOnlySupportedMatchPredicates` see the original
-// keys and fail closed.
+// keys and fail closed. Requires stays raw for the same reason.
 type PackageTargeting struct {
-	Match json.RawMessage `json:"match"`
+	Match    json.RawMessage `json:"match"`
+	Requires json.RawMessage `json:"requires,omitempty"`
 }
 
 // PackageEntry is the slim view of a repository entry sent to the frontend.

@@ -61,6 +61,7 @@ import {
 import { isAllowedRecommenderUrl } from '../utils/recommender-url';
 import { getAutoOpenGuideFeatured } from '../utils/experiments/auto-open-guide/featured';
 import { completionsForRecommend, reportCompletionsAttachment } from './recommend-completions-attachment';
+import { meetsRequirements } from './targeting-requires';
 
 // Hoisted to module scope so the recursive `usesOnlySupportedMatchPredicates`
 // walk doesn't allocate (and discard) an identical Set on every node.
@@ -1437,7 +1438,8 @@ export class ContextService {
   }
 
   /**
-   * Apply the lightweight URL+platform matchers to an online package entry.
+   * Apply the `requires` gate and the lightweight URL+platform matchers to an
+   * online package entry.
    * Returns false for entries with no targeting — those would be unmatchable
    * for the bundled flow and are also dropped by the backend.
    *
@@ -1448,8 +1450,18 @@ export class ContextService {
    * `assistant-self-hosted` (`urlRegex: "^/?$"`) on every page.
    */
   private static matchesPackageEntry(entry: OnlinePackageEntry, contextData: ContextData): boolean {
-    const match = entry.targeting?.match;
+    const { match, requires } = entry.targeting ?? {};
     if (!match) {
+      return false;
+    }
+    if (
+      requires !== undefined &&
+      !meetsRequirements(requires, {
+        userRole: config.bootData.user.orgRole || 'Viewer',
+        platform: contextData.platform,
+        source: getRecommenderStackContext().source,
+      })
+    ) {
       return false;
     }
     if (!this.usesOnlySupportedMatchPredicates(match)) {
